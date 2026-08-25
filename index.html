@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Sprint Planner</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #61708a;
+      --line: #dbe4f0;
+      --paper: #ffffff;
+      --soft: #f6f8fc;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #f2f6ff;
+      --mint: #0f9f77;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --shadow: 0 18px 44px rgba(23, 32, 51, 0.1);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(232, 247, 243, 0.82) 0%, rgba(248, 251, 255, 0.92) 42%, rgba(239, 245, 255, 0.86) 100%);
+      line-height: 1.5;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 40px 0;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: end;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 780px;
+      font-size: clamp(2.1rem, 5vw, 4.35rem);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .intro {
+      margin: 16px 0 0;
+      max-width: 670px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+
+    .focus-panel {
+      justify-self: end;
+      width: min(100%, 330px);
+      padding: 18px;
+      border: 1px solid rgba(37, 99, 235, 0.14);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 14px 34px rgba(23, 32, 51, 0.07);
+    }
+
+    .focus-panel strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .focus-panel p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 410px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .planner,
+    .results {
+      border: 1px solid rgba(219, 228, 240, 0.95);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .planner {
+      padding: 24px;
+      position: sticky;
+      top: 24px;
+    }
+
+    h2,
+    h3 {
+      margin: 0;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .form-help {
+      margin: 8px 0 22px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .field {
+      margin-bottom: 22px;
+    }
+
+    label,
+    legend {
+      display: block;
+      margin-bottom: 9px;
+      font-weight: 700;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="radio"]:focus-visible,
+    input[type="checkbox"]:focus-visible,
+    button:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.28);
+      outline-offset: 2px;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .choices {
+      display: flex;
+      align-items: stretch;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .choice {
+      position: relative;
+      flex: 1 1 calc(50% - 5px);
+      min-width: 0;
+      transition: flex-basis 180ms ease, flex-grow 180ms ease;
+    }
+
+    .choice input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .choice span {
+      display: flex;
+      min-height: 50px;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.78);
+      color: #30405c;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.84);
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+    }
+
+    .choice input:hover + span {
+      transform: translateY(-1px);
+      border-color: #aab9d0;
+    }
+
+    .choice input:checked + span {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.08), 0 8px 18px rgba(37, 99, 235, 0.1);
+    }
+
+    .choice:has(input:checked) {
+      flex-grow: 1.55;
+      flex-basis: calc(58% - 5px);
+    }
+
+    .error {
+      display: none;
+      margin: 8px 0 0;
+      color: var(--rose);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    button {
+      min-height: 48px;
+      border: 0;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 800;
+      transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 13px 18px;
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.24);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: var(--primary-dark);
+    }
+
+    .results {
+      min-height: 520px;
+      overflow: hidden;
+    }
+
+    .empty-state,
+    .result-content {
+      padding: 28px;
+    }
+
+    .empty-state {
+      display: grid;
+      min-height: 520px;
+      place-items: center;
+      text-align: center;
+      background:
+        linear-gradient(180deg, rgba(37, 99, 235, 0.055), transparent 44%),
+        var(--paper);
+    }
+
+    .empty-icon {
+      display: inline-grid;
+      width: 72px;
+      height: 72px;
+      place-items: center;
+      margin-bottom: 18px;
+      border-radius: 50%;
+      background: #eaf1ff;
+      color: var(--primary);
+      font-size: 2rem;
+      font-weight: 900;
+    }
+
+    .empty-state p {
+      max-width: 420px;
+      margin: 10px auto 0;
+      color: var(--muted);
+    }
+
+    .result-content {
+      display: none;
+    }
+
+    .result-content.show {
+      display: block;
+    }
+
+    .result-header {
+      display: flex;
+      gap: 18px;
+      align-items: start;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #eaf7f2;
+      color: #087257;
+      font-size: 0.82rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .summary {
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .meta {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--soft);
+    }
+
+    .meta span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .meta strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 1.02rem;
+    }
+
+    .steps {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .step-number {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: #eaf1ff;
+      color: var(--primary);
+      font-weight: 900;
+    }
+
+    .step h3 {
+      font-size: 1.03rem;
+    }
+
+    .step p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .minutes {
+      min-width: 74px;
+      padding: 7px 9px;
+      border-radius: var(--radius);
+      background: #fff7ed;
+      color: #9a4c05;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .break-box,
+    .checklist {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: var(--radius);
+    }
+
+    .break-box {
+      border: 1px solid #b8eadb;
+      background: #eefcf7;
+    }
+
+    .break-box p {
+      margin: 7px 0 0;
+      color: #266856;
+    }
+
+    .checklist {
+      border: 1px solid var(--line);
+      background: var(--soft);
+    }
+
+    .checklist-items {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .check-item {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      color: #30405c;
+    }
+
+    .check-item input {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--mint);
+      flex: 0 0 auto;
+    }
+
+    .check-item label {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      header,
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .focus-panel {
+        justify-self: stretch;
+        width: 100%;
+      }
+
+      .planner {
+        position: static;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        width: min(100% - 22px, 1120px);
+        padding: 24px 0;
+      }
+
+      .planner,
+      .empty-state,
+      .result-content {
+        padding: 18px;
+      }
+
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .choice,
+      .choice:has(input:checked) {
+        flex-basis: 100%;
+      }
+
+      .result-header {
+        display: grid;
+      }
+
+      .step {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+
+      .minutes {
+        grid-column: 2;
+        justify-self: start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <p class="eyebrow">Focused study in one click</p>
+        <h1>Study Sprint Planner</h1>
+        <p class="intro">Create a practical sprint for the time and energy you have right now. Pick a subject, choose your window, and start with a calm plan.</p>
+      </div>
+      <aside class="focus-panel" aria-label="Study planning tip">
+        <strong>Simple classroom logic</strong>
+        <p>Shorter or lower-energy sessions focus on review and confidence. Longer or higher-energy sessions add deeper practice.</p>
+      </aside>
+    </header>
+
+    <main>
+      <section class="planner" aria-labelledby="planner-title">
+        <h2 id="planner-title">Plan your sprint</h2>
+        <p class="form-help">All fields are required. Your suggested sprint will appear beside the form.</p>
+
+        <form id="planner-form" novalidate>
+          <div class="field">
+            <label for="subject">Subject to study</label>
+            <input id="subject" name="subject" type="text" autocomplete="off" placeholder="Example: Biology chapter 4" aria-describedby="subject-error">
+            <p class="error" id="subject-error">Please enter a subject.</p>
+          </div>
+
+          <fieldset class="field" aria-describedby="time-error">
+            <legend>Available time</legend>
+            <div class="choices">
+              <label class="choice">
+                <input type="radio" name="time" value="20">
+                <span>20 minutes</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="time" value="30">
+                <span>30 minutes</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="time" value="45">
+                <span>45 minutes</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="time" value="60">
+                <span>60 minutes</span>
+              </label>
+            </div>
+            <p class="error" id="time-error">Please choose an available time.</p>
+          </fieldset>
+
+          <fieldset class="field" aria-describedby="energy-error">
+            <legend>Energy level</legend>
+            <div class="choices">
+              <label class="choice">
+                <input type="radio" name="energy" value="Low">
+                <span>Low</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="energy" value="Medium">
+                <span>Medium</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="energy" value="High">
+                <span>High</span>
+              </label>
+            </div>
+            <p class="error" id="energy-error">Please choose your energy level.</p>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit">Generate Study Sprint</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="results" aria-labelledby="results-title" aria-live="polite">
+        <div class="empty-state" id="empty-state">
+          <div>
+            <span class="empty-icon" aria-hidden="true">3</span>
+            <h2 id="results-title">Your sprint will show here</h2>
+            <p>Generate a plan to see three focused steps, suggested minutes, a break idea, and a checklist for finishing strong.</p>
+          </div>
+        </div>
+
+        <div class="result-content" id="result-content" tabindex="-1">
+          <div class="result-header">
+            <div>
+              <span class="badge">Suggested Starting Point</span>
+              <h2 id="result-title">Study sprint</h2>
+              <p class="summary" id="result-summary"></p>
+            </div>
+          </div>
+
+          <div class="meta-grid" aria-label="Sprint summary">
+            <div class="meta">
+              <span>Subject</span>
+              <strong id="meta-subject"></strong>
+            </div>
+            <div class="meta">
+              <span>Time</span>
+              <strong id="meta-time"></strong>
+            </div>
+            <div class="meta">
+              <span>Energy</span>
+              <strong id="meta-energy"></strong>
+            </div>
+          </div>
+
+          <div class="steps" id="steps"></div>
+
+          <div class="break-box">
+            <h3>Break suggestion</h3>
+            <p id="break-suggestion"></p>
+          </div>
+
+          <div class="checklist">
+            <h3>Completion checklist</h3>
+            <div class="checklist-items" id="checklist"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById("planner-form");
+    const subjectInput = document.getElementById("subject");
+    const emptyState = document.getElementById("empty-state");
+    const resultContent = document.getElementById("result-content");
+    const resultTitle = document.getElementById("result-title");
+    const resultSummary = document.getElementById("result-summary");
+    const metaSubject = document.getElementById("meta-subject");
+    const metaTime = document.getElementById("meta-time");
+    const metaEnergy = document.getElementById("meta-energy");
+    const stepsContainer = document.getElementById("steps");
+    const breakSuggestion = document.getElementById("break-suggestion");
+    const checklistContainer = document.getElementById("checklist");
+
+    const sprintPatterns = {
+      20: [4, 12, 4],
+      30: [5, 18, 7],
+      45: [8, 27, 10],
+      60: [10, 38, 12]
+    };
+
+    const energyPlans = {
+      Low: {
+        steps: [
+          ["Warm up gently", "Skim headings, notes, and examples. Mark only the ideas that feel important."],
+          ["Review the core ideas", "Read slowly, rewrite key points in simple words, and focus on understanding over speed."],
+          ["Lock in one win", "Answer a few easy questions or explain the main idea out loud in your own words."]
+        ],
+        break: "Take a quiet 3 to 5 minute break. Drink water, stretch your shoulders, and avoid opening a new app."
+      },
+      Medium: {
+        steps: [
+          ["Preview and choose targets", "Scan the material and pick the two or three ideas that matter most today."],
+          ["Practice with focus", "Work through examples, questions, or notes without multitasking. Pause briefly when stuck."],
+          ["Check and summarize", "Review mistakes, write a short summary, and choose one item to revisit later."]
+        ],
+        break: "Take a 5 minute reset. Stand up, look away from the screen, and return with one clear next task."
+      },
+      High: {
+        steps: [
+          ["Set a challenge", "List the hardest ideas or questions first so your best energy goes to the real work."],
+          ["Deep practice", "Solve problems, test yourself, or teach the concept from memory before checking notes."],
+          ["Review and extend", "Correct errors, connect ideas, and make a mini plan for the next study session."]
+        ],
+        break: "Take a 5 to 8 minute active break. Walk, stretch, breathe, then come back before momentum fades."
+      }
+    };
+
+    const checklistItems = [
+      "I removed distractions before starting.",
+      "I completed each sprint step.",
+      "I wrote down one thing I understand better now.",
+      "I marked one question or topic to review next."
+    ];
+
+    function getSelectedValue(name) {
+      const selected = document.querySelector(`input[name="${name}"]:checked`);
+      return selected ? selected.value : "";
+    }
+
+    function showError(id, shouldShow) {
+      document.getElementById(id).classList.toggle("show", shouldShow);
+    }
+
+    function validateForm() {
+      const subject = subjectInput.value.trim();
+      const time = getSelectedValue("time");
+      const energy = getSelectedValue("energy");
+
+      showError("subject-error", subject.length === 0);
+      showError("time-error", time.length === 0);
+      showError("energy-error", energy.length === 0);
+
+      if (!subject) {
+        subjectInput.focus();
+      }
+
+      return { isValid: Boolean(subject && time && energy), subject, time, energy };
+    }
+
+    function createStep(step, index, minutes) {
+      const article = document.createElement("article");
+      article.className = "step";
+
+      const number = document.createElement("span");
+      number.className = "step-number";
+      number.textContent = index + 1;
+      number.setAttribute("aria-hidden", "true");
+
+      const text = document.createElement("div");
+      const title = document.createElement("h3");
+      title.textContent = step[0];
+      const description = document.createElement("p");
+      description.textContent = step[1];
+      text.append(title, description);
+
+      const duration = document.createElement("span");
+      duration.className = "minutes";
+      duration.textContent = `${minutes} min`;
+
+      article.append(number, text, duration);
+      return article;
+    }
+
+    function createChecklistItem(text, index) {
+      const item = document.createElement("div");
+      item.className = "check-item";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.id = `check-${index}`;
+
+      const label = document.createElement("label");
+      label.setAttribute("for", checkbox.id);
+      label.textContent = text;
+
+      item.append(checkbox, label);
+      return item;
+    }
+
+    function generateSprint(subject, time, energy) {
+      const minutes = sprintPatterns[time];
+      const plan = energyPlans[energy];
+
+      resultTitle.textContent = `${subject} sprint`;
+      resultSummary.textContent = `A ${time}-minute plan matched to ${energy.toLowerCase()} energy. Adjust the pace if your class assignment needs it.`;
+      metaSubject.textContent = subject;
+      metaTime.textContent = `${time} minutes`;
+      metaEnergy.textContent = energy;
+      breakSuggestion.textContent = plan.break;
+
+      stepsContainer.innerHTML = "";
+      plan.steps.forEach((step, index) => {
+        stepsContainer.appendChild(createStep(step, index, minutes[index]));
+      });
+
+      checklistContainer.innerHTML = "";
+      checklistItems.forEach((item, index) => {
+        checklistContainer.appendChild(createChecklistItem(item, index));
+      });
+
+      emptyState.style.display = "none";
+      resultContent.classList.add("show");
+      resultContent.focus();
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const formState = validateForm();
+
+      if (!formState.isValid) {
+        return;
+      }
+
+      generateSprint(formState.subject, formState.time, formState.energy);
+    });
+
+    subjectInput.addEventListener("input", function () {
+      showError("subject-error", subjectInput.value.trim().length === 0 && document.activeElement !== subjectInput);
+    });
+  </script>
+</body>
+</html>
